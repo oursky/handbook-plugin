@@ -4,7 +4,7 @@ description: "Observability guidance from Oursky's engineering handbook. Use whe
 user-invocable: false
 ---
 
-<!-- handbook-reviewed: 1c3dd2357955afc271439d6956871fd1deab984e -->
+<!-- handbook-reviewed: 321fa5c52c5915aade6ae98dec3ef1f3f3868011 -->
 
 ## Cache root
 
