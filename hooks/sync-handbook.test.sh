@@ -520,6 +520,27 @@ else
     fail "case v: file=$(ls "$CACHE_R/dev/NOFLOCK.md" 2>&1) lock=$(ls -d "$CACHE_R/dev/.git/handbook-sync.lock.d" 2>&1)"
 fi
 
+# ── Case (w): agy env gets the injectSteps shape, Claude env is unchanged ────
+CACHE_W="$TMPDIR_BASE/cache_w"
+OUT_AGY=$(env -u CLAUDE_PLUGIN_ROOT PLUGIN_ROOT="$PLUGIN_SINGLE" HANDBOOK_CACHE_DIR="$CACHE_W" sh "$SCRIPT" 2>/dev/null)
+OUT_CL=$(env -u PLUGIN_ROOT CLAUDE_PLUGIN_ROOT="$PLUGIN_SINGLE" HANDBOOK_CACHE_DIR="$CACHE_W" sh "$SCRIPT" 2>/dev/null)
+if printf '%s' "$OUT_AGY" | jq -e '.injectSteps[0].systemMessage.systemMessage | contains("Engineering handbook")' >/dev/null 2>&1 \
+   && ! printf '%s' "$OUT_AGY" | grep -q 'hookSpecificOutput\|reloadSkills' \
+   && printf '%s' "$OUT_CL" | jq -e '.hookSpecificOutput.hookEventName == "SessionStart"' >/dev/null 2>&1 \
+   && ! printf '%s' "$OUT_CL" | grep -q injectSteps; then
+    pass "case w: agy env emits injectSteps, Claude env emits hookSpecificOutput"
+else
+    fail "case w: agy=$OUT_AGY claude=$OUT_CL"
+fi
+
+EMPTY_X="$TMPDIR_BASE/plugin_x"; mkdir -p "$EMPTY_X"
+OUT_X=$(env -u CLAUDE_PLUGIN_ROOT PLUGIN_ROOT="$EMPTY_X" HANDBOOK_CACHE_DIR="$CACHE_W" sh "$SCRIPT" 2>/dev/null)
+if printf '%s' "$OUT_X" | jq -e '.injectSteps[0].systemMessage.systemMessage | contains("handbooks.json not found")' >/dev/null 2>&1; then
+    pass "case x: agy early exit uses injectSteps"
+else
+    fail "case x: $OUT_X"
+fi
+
 # ── Summary ──────────────────────────────────────────────────────────────────
 printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"
 [ $FAIL -eq 0 ]
