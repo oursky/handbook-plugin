@@ -4,7 +4,7 @@ description: "Deployment & infra guidance from Oursky's engineering handbook. Us
 user-invocable: false
 ---
 
-<!-- handbook-reviewed: 1c3dd2357955afc271439d6956871fd1deab984e -->
+<!-- handbook-reviewed: 321fa5c52c5915aade6ae98dec3ef1f3f3868011 -->
 
 ## Cache root
 
@@ -21,7 +21,7 @@ CACHE="${HANDBOOK_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/oursky-handbook}"
 - deployment-infra/pageship-static-hosting.md — deploying static sites with Pageship; pageship.toml config and GitHub Actions workflow
 - deployment-infra/resource-permission-control.md — default access control policies for cloud, SSH, K8s, and databases
 - deployment-infra/reverse-https-proxy.md — exposing a local server publicly via Kubernetes reverse HTTPS proxy on pandawork.com
-- deployment-infra/agentic-k8s.md — the agentic cluster: Tailscale-protected oursky.dev ingress, public ingress via cloudflare-tunnel, ingress classes and TLS, developer and office access
+- deployment-infra/agentic-k8s.md — the agentic cluster: Tailscale-protected oursky.dev ingress, public ingress via cloudflare-tunnel (no `pathType: Exact`, whole domain public so authn/authz required), ingress classes and TLS, developer and office access
 - deployment-infra/rustfs-s3-cors.md — configuring bucket CORS on RustFS (s3.oursky.dev) for browser uploads/downloads via presigned URLs
 
 ## How to answer
