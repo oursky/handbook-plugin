@@ -10,8 +10,20 @@
 # so the next session sees the update. Only a missing checkout clones in the
 # foreground. HANDBOOK_SYNC_FOREGROUND=1 pulls every checkout and waits.
 
+if [ -n "${PLUGIN_ROOT:-}" ] && [ -z "${CLAUDE_PLUGIN_ROOT:-}" ]; then HARNESS=agy; else HARNESS=claude; fi
+
+emit() {
+    if [ "$HARNESS" = agy ]; then
+        jq -cn --arg ctx "$1" '{"injectSteps":[{"systemMessage":{"systemMessage":$ctx}}]}'
+    else
+        jq -cn --arg ctx "$1" --argjson reload "${2:-false}" \
+            '{"hookSpecificOutput": ({"hookEventName":"SessionStart","additionalContext":$ctx}
+                + (if $reload then {"reloadSkills":true} else {} end))}'
+    fi
+}
+
 CACHE_ROOT="${HANDBOOK_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/oursky-handbook}"
-PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-${PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}}"
 HANDBOOKS_JSON="${PLUGIN_ROOT}/handbooks.json"
 REFRESH_MINUTES="${HANDBOOK_REFRESH_MINUTES:-10}"
 case "$REFRESH_MINUTES" in ''|*[!0-9]*) REFRESH_MINUTES=10 ;; esac
@@ -124,13 +136,17 @@ pull_checkout() {
 # jq is required to parse handbooks.json.
 if ! command -v jq >/dev/null 2>&1; then
     printf 'handbook: jq is required but not installed; sync skipped\n' >&2
-    printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"handbook sync skipped: jq not available"}}\n'
+    if [ "$HARNESS" = agy ]; then
+        printf '{"injectSteps":[{"systemMessage":{"systemMessage":"handbook sync skipped: jq not available"}}]}\n'
+    else
+        printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"handbook sync skipped: jq not available"}}\n'
+    fi
     exit 0
 fi
 
 if [ ! -f "$HANDBOOKS_JSON" ]; then
     printf 'handbook: %s not found; sync skipped\n' "$HANDBOOKS_JSON" >&2
-    printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"handbook sync skipped: handbooks.json not found"}}\n'
+    emit "handbook sync skipped: handbooks.json not found"
     exit 0
 fi
 
@@ -234,6 +250,4 @@ fi
 reload=false
 [ -s "$RELOAD_FILE" ] && reload=true
 
-jq -cn --arg ctx "$context" --argjson reload "$reload" \
-    '{"hookSpecificOutput": ({"hookEventName":"SessionStart","additionalContext":$ctx}
-        + (if $reload then {"reloadSkills":true} else {} end))}'
+emit "$context" "$reload"

@@ -108,5 +108,37 @@ if ! printf '%s' "$never" | grep -q 'dev-git\|dev-web'; then pass "k4: read-only
 rep=$(CLAUDE_PLUGIN_ROOT="$PLUGIN" HOME="$TMP/home" sh "$REPORT" --data-dir "$RD" --since 1d)
 printf '%s\n' "$rep" | grep -q 'No invocations in window' && pass "l: --since drops old lines" || fail "l: $rep"
 
+# agy: PLUGIN_ROOT/PLUGIN_DATA, camelCase payload, no Skill tool.
+fire_agy() {
+    printf '%s' "$1" | env -u CLAUDE_PLUGIN_ROOT -u CLAUDE_PLUGIN_DATA PLUGIN_ROOT="$PLUGIN" \
+        PLUGIN_DATA="$DATA" HANDBOOK_CACHE_DIR="$CACHE" HOME="$TMP/home" sh "$HOOK"
+}
+
+reset
+fire_agy "{\"conversationId\":\"c1\",\"hookEventName\":\"PostToolUse\",\"toolCall\":{\"id\":\"x\",\"name\":\"read_file\",\"args\":{\"Path\":\"$CACHE/dev/git/rebase.md\"}},\"result\":\"ok\",\"error\":\"\"}"
+if [ "$(count handbook:dev-git read)" = 1 ] && [ "$(total)" = 1 ] && [ "$(jq -r .session_id "$LOG")" = c1 ]; then
+    pass "m: agy read_file of cache file logs via=read in PLUGIN_DATA, session from conversationId"
+else fail "m: $(cat "$LOG" 2>&1)"; fi
+
+reset
+fire_agy "{\"conversationId\":\"c1\",\"toolCall\":{\"name\":\"read_file\",\"args\":{\"Path\":\"$PLUGIN/skills/dev-web/SKILL.md\"}}}"
+if [ "$(count handbook:dev-web skill)" = 1 ] && [ "$(total)" = 1 ]; then
+    pass "n: agy read of a plugin SKILL.md logs via=skill"
+else fail "n: $(cat "$LOG" 2>&1)"; fi
+
+reset
+fire_agy "{\"conversationId\":\"c1\",\"toolCall\":{\"name\":\"read_file\",\"args\":{\"Path\":\"$PLUGIN/skills/nonesuch/SKILL.md\"}}}"
+[ "$(total)" = 0 ] && pass "o: SKILL.md of a skill not in the plugin logs nothing" || fail "o: $(cat "$LOG" 2>&1)"
+
+reset
+fire_agy "{\"conversationId\":\"c1\",\"toolCall\":{\"name\":\"run_command\",\"args\":{\"CommandLine\":\"cat $CACHE/dev/web/seo.md\"}}}"
+[ "$(count handbook:dev-web read)" = 1 ] && [ "$(total)" = 1 ] && pass "p: agy run_command CommandLine logs via=read" || fail "p: $(cat "$LOG" 2>&1)"
+
+reset
+fire "{\"hookEventName\":\"post_tool_use\",\"sessionId\":\"g1\",\"toolName\":\"read_file\",\"toolInput\":{\"path\":\"$CACHE/dev/git/rebase.md\"}}"
+if [ "$(count handbook:dev-git read)" = 1 ] && [ "$(total)" = 1 ] && [ "$(jq -r .session_id "$LOG")" = g1 ]; then
+    pass "q: Grok camelCase read logs via=read, session from sessionId"
+else fail "q: $(cat "$LOG" 2>&1)"; fi
+
 printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"
 [ $FAIL -eq 0 ]

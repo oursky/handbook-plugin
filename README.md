@@ -1,6 +1,6 @@
 # handbook-plugin
 
-Claude Code plugin. Gives agents Oursky's private handbooks as read-only reference and links the company handbook's team skills.
+Plugin for Claude Code, Grok Build and Antigravity CLI. Gives agents Oursky's private handbooks as read-only reference and links the company handbook's team skills.
 
 ```mermaid
 flowchart LR
@@ -21,6 +21,25 @@ claude plugin install handbook
 Needs `jq` and read access to `oursky/handbook-dev` and `oursky/handbook`. Clones go over https, so run `gh auth setup-git` first. An SSH `insteadOf` rule works too.
 
 Restart Claude Code. Ask "what's our branch naming convention?" to check routing.
+
+### Grok Build
+
+```bash
+grok plugin install oursky/handbook-plugin --trust
+```
+
+Grok reads `.claude-plugin/` as is. Its marketplace lists only plugins in subfolders, so install the repo directly. `grok plugin update handbook` updates.
+
+### Antigravity CLI
+
+```bash
+git clone https://github.com/oursky/handbook-plugin.git ~/.local/share/handbook-plugin
+agy plugin install ~/.local/share/handbook-plugin
+```
+
+`agy plugin install` converts the Claude plugin. It maps hook matchers to Antigravity tool names and turns commands into skills. Pull the clone and install again to update.
+
+`/handbook:sync` and `/handbook:usage` work in Claude Code only. Grok and Antigravity never run a command's inline shell.
 
 Update with `claude plugin marketplace update oursky-handbook`, then `claude plugin update handbook`.
 
@@ -47,7 +66,7 @@ Update with `claude plugin marketplace update oursky-handbook`, then `claude plu
 | `/handbook:sync` | Pull now. Prints each handbook's SHA and whether it moved. `--regen` regenerates skills. |
 | `/handbook:usage` | Hits per handbook skill, split by Skill call and direct read, including never-hit ones. `--since 7d` windows it. |
 
-Usage logging writes one line per handbook skill to `~/.claude/plugins/data/handbook-*/skill-usage.jsonl`. A `Skill` call logs `via: "skill"`. A Read, Grep, Glob or Bash call that touches the handbook cache logs `via: "read"` against the matching skill, or `handbook:<id>` when no skill matches. The report splits the two. It never logs prompts, paths or commands, and makes no network calls. It counts hits only, not missed hits. A skill at zero after real work has a description that misses how people ask.
+Usage logging writes one line per handbook skill to `~/.claude/plugins/data/handbook-*/skill-usage.jsonl`. Grok and Antigravity write the same file under their own plugin data folders. Antigravity loads a skill by reading its skill file, which logs `via: "skill"`. A `Skill` call logs `via: "skill"`. A Read, Grep, Glob or Bash call that touches the handbook cache logs `via: "read"` against the matching skill, or `handbook:<id>` when no skill matches. The report splits the two. It never logs prompts, paths or commands, and makes no network calls. It counts hits only, not missed hits. A skill at zero after real work has a description that misses how people ask.
 
 ## Adding a handbook
 

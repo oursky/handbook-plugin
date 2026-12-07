@@ -12,13 +12,15 @@ payload=$(cat)
 cache_root="${HANDBOOK_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/oursky-handbook}"
 cache_root="${cache_root%/}"
 
-# Cheap pre-filter so unrelated tool calls skip jq.
+plugin_root="${CLAUDE_PLUGIN_ROOT:-${PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)}}"
+plugin_root="${plugin_root%/}"
+
+# agy loads a skill by reading its SKILL.md, so those reads must reach jq.
 case "$payload" in
-    *'handbook:'*|*"${cache_root##*/}"*) ;;
+    *'handbook:'*|*"${cache_root##*/}"*|*"$plugin_root/skills/"*) ;;
     *) exit 0 ;;
 esac
 
-plugin_root="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)}"
 skills=""
 for d in "$plugin_root"/skills/*/; do
     [ -f "${d}SKILL.md" ] || continue
@@ -27,7 +29,7 @@ for d in "$plugin_root"/skills/*/; do
 "
 done
 
-data_dir="${CLAUDE_PLUGIN_DATA:-${HOME}/.claude/plugins/data/handbook-oursky-handbook}"
+data_dir="${CLAUDE_PLUGIN_DATA:-${PLUGIN_DATA:-${HOME}/.claude/plugins/data/handbook-oursky-handbook}}"
 mkdir -p "$data_dir" 2>/dev/null || exit 0
 
 ts=$(date -u +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || printf 'unknown')
@@ -36,6 +38,7 @@ printf '%s' "$payload" | jq -c \
     --arg ts "$ts" \
     --arg root "$cache_root" \
     --arg home "$HOME" \
+    --arg proot "$plugin_root" \
     --arg skills "$skills" '
   def names: $skills | split("\n");
   def roots:
@@ -55,15 +58,21 @@ printf '%s' "$payload" | jq -c \
          then "handbook:" + $m.id + "-" + $m.topic
          else "handbook:" + $m.id end]
     | unique[];
-  (.tool_input // {}) as $in
-  | (.session_id // "") as $sid
+  (.tool_input // .toolInput // .toolCall.args // {}) as $in
+  | (.session_id // .sessionId // .conversationId // "") as $sid
+  | (.tool_name // .toolName // .toolCall.name // "") as $tool
   | (if (.tool_response | type) == "object" then .tool_response.success else null end) as $ok
-  | (if .tool_name == "Skill" then
+  | (if $tool == "Skill" then
        (($in.skill // "") | select(startswith("handbook:")) | {skill: ., via: "skill"})
      else
-       ([$in.file_path, $in.path, $in.pattern, $in.command]
-        | map(select(type == "string")) | join("\n") | from_text
-        | {skill: ., via: "read"})
+       ([$in | .. | strings]) as $strs
+       | ($strs[]
+          | select(startswith($proot + "/skills/") and endswith("/SKILL.md"))
+          | ltrimstr($proot + "/skills/") | rtrimstr("/SKILL.md")
+          | . as $n
+          | select(($n | index("/") == null) and ((names | index($n)) != null))
+          | {skill: ("handbook:" + $n), via: "skill"}),
+         ($strs | join("\n") | from_text | {skill: ., via: "read"})
      end)
   | {timestamp: $ts, skill, session_id: $sid, success: $ok, via}
 ' >> "${data_dir}/skill-usage.jsonl" 2>/dev/null

@@ -13,7 +13,7 @@
     {
       "name": "handbook",
       "source": "./",
-      "description": "Oursky engineering handbook as read-only reference for Claude Code agents. Syncs the handbooks into a local cache at session start and routes agents to whole files via topic-scoped skills.",
+      "description": "Oursky engineering handbook as read-only reference for coding agents. Syncs the handbooks into a local cache at session start and routes agents to whole files via topic-scoped skills.",
       "category": "documentation",
       "tags": ["handbook", "reference", "documentation", "oursky", "knowledge-base"]
     }
