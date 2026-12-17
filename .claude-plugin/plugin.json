@@ -3,5 +3,11 @@
   "name": "handbook",
   "version": "0.7.0",
   "description": "Oursky engineering handbook as read-only reference for coding agents",
-  "skills": "./skills"
+  "skills": "./skills",
+  "mcpServers": {
+    "os-dev": {
+      "type": "http",
+      "url": "https://os-dev.oursky.dev/mcp"
+    }
+  }
 }

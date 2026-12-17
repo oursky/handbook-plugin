@@ -39,7 +39,7 @@ agy plugin install ~/.local/share/handbook-plugin
 
 `agy plugin install` converts the Claude plugin. It maps hook matchers to Antigravity tool names and turns commands into skills. Pull the clone and install again to update.
 
-`/handbook:sync` and `/handbook:usage` work in Claude Code only. Grok and Antigravity never run a command's inline shell.
+`/handbook:sync`, `/handbook:usage` and the os-dev skills work in Claude Code only. Grok and Antigravity never run a command's inline shell.
 
 Update with `claude plugin marketplace update oursky-handbook`, then `claude plugin update handbook`.
 
@@ -49,6 +49,7 @@ Update with `claude plugin marketplace update oursky-handbook`, then `claude plu
 - Later sessions serve the cache at once. A checkout older than 10 minutes pulls in a detached background job. The update shows next session.
 - A failed handbook keeps its stale cache. The hook never exits non-zero.
 - The hook runs the company handbook's team-skills install script. It links the chosen teams' skills.
+- The plugin connects to the [os-dev](https://github.com/oursky/os-dev) MCP server at `https://os-dev.oursky.dev/mcp`. It serves os-dev's skills over MCP, so run `/plugin_handbook_os-dev:review-pr`. This needs the tailnet and Claude Code v2.1.331 or newer. On a Team or Enterprise login, an admin sets `disableDirectMcpSkills` to `false` first.
 - One `dev-*` skill per handbook topic. The skill reads the topic's files in full and uses `rg` for exact strings.
 
 | Variable | Effect |
